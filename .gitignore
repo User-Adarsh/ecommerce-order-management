@@ -1,0 +1,34 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+
+# Maven
+target/
+
+# Java
+*.class
+*.jar
+*.war
+
+# Maven Wrapper
+!.mvn/wrapper/maven-wrapper.jar
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env
+.env.*
+
+# Local configuration
+application-local.yml
+application-local.properties
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
