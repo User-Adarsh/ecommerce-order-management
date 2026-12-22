@@ -17,6 +17,12 @@ spring:
               predicates:
                 - Path=/api/v1/products,/api/v1/products/**
 
+            # Inventory Service
+            - id: inventory-service
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/v1/inventory,/api/v1/inventory/**
+
 eureka:
   client:
     register-with-eureka: true
