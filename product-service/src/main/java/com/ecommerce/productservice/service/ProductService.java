@@ -1,67 +1,112 @@
 package com.ecommerce.productservice.service;
 
+import com.ecommerce.productservice.dto.ProductRequest;
 import com.ecommerce.productservice.dto.ProductResponse;
+import com.ecommerce.productservice.entity.Product;
 import com.ecommerce.productservice.exception.ProductNotFoundException;
-import org.springframework.stereotype.Service;
+import com.ecommerce.productservice.repository.ProductRepository;
 
-import java.math.BigDecimal;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class ProductService {
 
-    private final List<ProductResponse> products = List.of(
+    private final ProductRepository productRepository;
 
-            new ProductResponse(
-                    1L,
-                    "iPhone 16",
-                    "Apple iPhone 16 128GB",
-                    new BigDecimal("69999.00"),
-                    "Electronics"
-            ),
-
-            new ProductResponse(
-                    2L,
-                    "Samsung Galaxy S25",
-                    "Samsung Galaxy S25 256GB",
-                    new BigDecimal("74999.00"),
-                    "Electronics"
-            ),
-
-            new ProductResponse(
-                    3L,
-                    "MacBook Air M4",
-                    "Apple MacBook Air 16GB RAM",
-                    new BigDecimal("99999.00"),
-                    "Laptops"
-            ),
-
-            new ProductResponse(
-                    4L,
-                    "Sony WH-1000XM5",
-                    "Wireless Noise Cancelling Headphones",
-                    new BigDecimal("24999.00"),
-                    "Accessories"
-            ),
-
-            new ProductResponse(
-                    5L,
-                    "Logitech MX Master 3S",
-                    "Wireless Bluetooth Mouse",
-                    new BigDecimal("8999.00"),
-                    "Accessories"
-            )
-    );
-
-    public List<ProductResponse> getAllProducts() {
-        return products;
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
     }
 
+    // Create product
+    @Transactional
+    public ProductResponse createProduct(ProductRequest request) {
+
+        Product product = new Product(
+                request.name(),
+                request.description(),
+                request.price(),
+                request.category()
+        );
+
+        Product savedProduct = productRepository.save(product);
+
+        return mapToResponse(savedProduct);
+    }
+
+    // Get all products
+    public Page<ProductResponse> getAllProducts(Pageable pageable) {
+
+        return productRepository.findAll(pageable)
+                .map(this::mapToResponse);
+    }
+
+    // Get product by ID
     public ProductResponse getProductById(Long id) {
 
-        return products.stream()
-                .filter(product -> product.id().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new ProductNotFoundException(id));
+        Product product = findProductById(id);
+
+        return mapToResponse(product);
+    }
+
+    // Update product
+    @Transactional
+    public ProductResponse updateProduct(
+            Long id,
+            ProductRequest request) {
+
+        Product product = findProductById(id);
+
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setPrice(request.price());
+        product.setCategory(request.category());
+
+        Product updatedProduct = productRepository.save(product);
+
+        return mapToResponse(updatedProduct);
+    }
+
+    // Delete product
+    @Transactional
+    public void deleteProduct(Long id) {
+
+        Product product = findProductById(id);
+
+        productRepository.delete(product);
+    }
+
+    // Search products
+    public Page<ProductResponse> searchProducts(
+            String keyword,
+            Pageable pageable) {
+
+        return productRepository
+                .findByNameContainingIgnoreCase(keyword, pageable)
+                .map(this::mapToResponse);
+    }
+
+    // Reusable product lookup
+    private Product findProductById(Long id) {
+
+        return productRepository.findById(id)
+                .orElseThrow(
+                        () -> new ProductNotFoundException(id)
+                );
+    }
+
+    // Convert Entity to Response DTO
+    private ProductResponse mapToResponse(Product product) {
+
+        return new ProductResponse(
+                product.getId(),
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getCategory()
+        );
     }
 }
