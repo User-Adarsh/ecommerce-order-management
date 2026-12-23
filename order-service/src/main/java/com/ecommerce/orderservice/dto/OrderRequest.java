@@ -6,10 +6,6 @@ import jakarta.validation.constraints.Positive;
 
 public record OrderRequest(
 
-        @NotNull(message = "Customer ID is required")
-        @Positive(message = "Customer ID must be positive")
-        Long customerId,
-
         @NotNull(message = "Product ID is required")
         @Positive(message = "Product ID must be positive")
         Long productId,

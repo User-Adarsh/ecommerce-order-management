@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
 
@@ -46,7 +48,7 @@ public class OrderService {
 
         // Step 2: Create a pending order
         Order order = new Order(
-                request.customerId(),
+                getCurrentUserId(),
                 product.id(),
                 product.name(),
                 request.quantity(),
@@ -125,6 +127,8 @@ public class OrderService {
     public List<OrderResponse> getCustomerOrders(
             Long customerId) {
 
+        validateOwnership(customerId);
+
         return orderRepository
                 .findByCustomerIdOrderByCreatedAtDesc(customerId)
                 .stream()
@@ -134,11 +138,15 @@ public class OrderService {
 
     private Order findOrderById(Long orderId) {
 
-        return orderRepository.findById(orderId)
+        Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Order not found: " + orderId
                 ));
+
+        validateOwnership(order.getCustomerId());
+
+        return order;
     }
 
     private ResponseStatusException pendingOrderException(
@@ -204,5 +212,39 @@ public class OrderService {
         order.cancel();
 
         return mapToResponse(orderRepository.save(order));
+    }
+
+    private Jwt getCurrentUser() {
+
+        return (Jwt) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+    }
+
+    private Long getCurrentUserId() {
+
+        return Long.valueOf(
+                getCurrentUser().getSubject()
+        );
+    }
+
+    private boolean isAdmin() {
+
+        return "ADMIN".equals(
+                getCurrentUser().getClaimAsString("role")
+        );
+    }
+
+    private void validateOwnership(Long customerId) {
+
+        if (!isAdmin()
+                && !getCurrentUserId().equals(customerId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Access denied"
+            );
+        }
     }
 }
