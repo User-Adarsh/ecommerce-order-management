@@ -69,6 +69,9 @@ public class Order {
     public void fail() {
         this.status = OrderStatus.FAILED;
     }
+    public void cancel() {
+        this.status = OrderStatus.CANCELLED;
+    }
 
     public Long getId() {
         return id;

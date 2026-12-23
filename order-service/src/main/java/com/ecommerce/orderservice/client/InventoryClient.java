@@ -26,4 +26,13 @@ public class InventoryClient {
                 .retrieve()
                 .toBodilessEntity();
     }
+
+    public void releaseStock(Long orderId, Long productId) {
+
+        restClient.post()
+                .uri("/api/v1/inventory/release/{orderId}/{productId}",
+                        orderId, productId)
+                .retrieve()
+                .toBodilessEntity();
+    }
 }

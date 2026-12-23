@@ -166,4 +166,43 @@ public class OrderService {
                 order.getCreatedAt()
         );
     }
+
+    public OrderResponse cancelOrder(Long orderId) {
+
+        Order order = findOrderById(orderId);
+
+        // Prevent duplicate cancellation
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+
+            return mapToResponse(order);
+        }
+
+        // Only confirmed orders can be cancelled
+        if (order.getStatus() != OrderStatus.CONFIRMED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only confirmed orders can be cancelled"
+            );
+        }
+
+        try {
+
+            inventoryClient.releaseStock(
+                    order.getId(),
+                    order.getProductId()
+            );
+
+        } catch (RestClientException | IllegalStateException ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Unable to confirm stock release. Please retry cancellation"
+            );
+        }
+
+        order.cancel();
+
+        return mapToResponse(orderRepository.save(order));
+    }
 }

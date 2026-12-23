@@ -40,6 +40,15 @@ public class OrderController {
         );
     }
 
+    @PutMapping("/{orderId}/cancel")
+    public ResponseEntity<OrderResponse> cancelOrder(
+            @PathVariable("orderId") Long orderId) {
+
+        return ResponseEntity.ok(
+                orderService.cancelOrder(orderId)
+        );
+    }
+
     @GetMapping("/customer/{customerId}")
     public ResponseEntity<List<OrderResponse>> getCustomerOrders(
             @PathVariable("customerId") Long customerId) {
