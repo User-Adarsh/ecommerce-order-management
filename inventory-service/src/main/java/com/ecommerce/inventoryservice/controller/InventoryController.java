@@ -4,6 +4,7 @@ import com.ecommerce.inventoryservice.dto.*;
 import com.ecommerce.inventoryservice.service.InventoryService;
 
 import jakarta.validation.Valid;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -86,6 +87,24 @@ public class InventoryController {
 
         return ResponseEntity.ok(
                 inventoryService.releaseStock(orderId, productId)
+        );
+    }
+
+    @PostMapping("/reserve/batch")
+    public ResponseEntity<List<InventoryResponse>> reserveBatch(
+            @Valid @RequestBody BatchReservationRequest request) {
+
+        return ResponseEntity.ok(
+                inventoryService.reserveBatch(request)
+        );
+    }
+
+    @PostMapping("/release/batch")
+    public ResponseEntity<List<InventoryResponse>> releaseBatch(
+            @Valid @RequestBody BatchReleaseRequest request) {
+
+        return ResponseEntity.ok(
+                inventoryService.releaseBatch(request)
         );
     }
 }

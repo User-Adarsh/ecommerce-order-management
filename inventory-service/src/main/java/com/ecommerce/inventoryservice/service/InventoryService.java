@@ -1,5 +1,10 @@
 package com.ecommerce.inventoryservice.service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import com.ecommerce.inventoryservice.dto.*;
 import com.ecommerce.inventoryservice.entity.Inventory;
 import com.ecommerce.inventoryservice.entity.StockReservation;
@@ -204,5 +209,87 @@ public class InventoryService {
                 inventory.getQuantity(),
                 inventory.getQuantity() > 0
         );
+    }
+
+    @Transactional
+    public List<InventoryResponse> reserveBatch(
+            BatchReservationRequest request) {
+
+        Set<Long> productIds = new HashSet<>();
+
+        // Reject repeated products within the same request
+        for (ReservationItem item : request.items()) {
+
+            if (!productIds.add(item.productId())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Duplicate product ID: " + item.productId()
+                );
+            }
+        }
+
+        // Acquire inventory locks in a consistent order
+        List<ReservationItem> sortedItems = request.items()
+                .stream()
+                .sorted(Comparator.comparing(
+                        ReservationItem::productId
+                ))
+                .toList();
+
+        List<InventoryResponse> responses = new ArrayList<>();
+
+        for (ReservationItem item : sortedItems) {
+
+            ReservationRequest reservationRequest =
+                    new ReservationRequest(
+                            request.orderId(),
+                            item.productId(),
+                            item.quantity()
+                    );
+
+            InventoryResponse response =
+                    reserveStock(reservationRequest);
+
+            responses.add(response);
+        }
+
+        return responses;
+    }
+
+    @Transactional
+    public List<InventoryResponse> releaseBatch(
+            BatchReleaseRequest request) {
+
+        Set<Long> uniqueProductIds =
+                new HashSet<>(request.productIds());
+
+        if (uniqueProductIds.size()
+                != request.productIds().size()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Duplicate product IDs are not allowed"
+            );
+        }
+
+        List<Long> sortedProductIds = request.productIds()
+                .stream()
+                .sorted()
+                .toList();
+
+        List<InventoryResponse> responses = new ArrayList<>();
+
+        for (Long productId : sortedProductIds) {
+
+            InventoryResponse response = releaseStock(
+                    request.orderId(),
+                    productId
+            );
+
+            responses.add(response);
+        }
+
+        return responses;
     }
 }
